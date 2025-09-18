@@ -27,8 +27,24 @@ export default function Editor() {
 
   const { ydoc, provider, yXmlFragment } = useMemo(() => {
     const ydoc = new Y.Doc();
-    const provider = new WebsocketProvider("https://crdt-text-editor.onrender.com", roomId, ydoc);
+
+    // 🔥 Dynamically select WebSocket URL based on environment
+    const getWebSocketURL = () => {
+      if (typeof window !== "undefined") {
+        if (window.location.hostname === "localhost") {
+          return "ws://localhost:1234"; // Local dev server
+        }
+        return "wss://crdt-text-editor.onrender.com"; // Production (Render)
+      }
+      return "ws://localhost:1234"; // Fallback
+    };
+
+    const wsUrl = getWebSocketURL();
+    console.log("📡 Connecting to WebSocket:", wsUrl);
+
+    const provider = new WebsocketProvider(wsUrl, roomId, ydoc);
     const yXmlFragment = ydoc.getXmlFragment("prosemirror");
+
     return { ydoc, provider, yXmlFragment };
   }, [roomId]);
 
@@ -146,10 +162,7 @@ export default function Editor() {
           Export PDF
         </button>
 
-        {/* 🔥 User Counter */}
-        <div className="user-counter ml-4">
-          👥 {users.length} {users.length === 1 ? "user" : "users"} online
-        </div>
+        
       </div>
 
       {/* Editor area scrolls with page */}
@@ -161,6 +174,7 @@ export default function Editor() {
       <button onClick={leaveRoom} className="leaveroom fixed bottom-4 right-4">
         Leave Room
       </button>
+      <div className="UserCounter"></div>
     </div>
   );
 }
